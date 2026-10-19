@@ -1,5 +1,5 @@
 // Prosty tryb offline: aplikacja otwiera się nawet bez zasięgu na boisku.
-const CACHE = 'wroaktyw-live-v11';
+const CACHE = 'wroaktyw-live-v13';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/wordmark.png', 'icons/icon-180.png', 'icons/icon-192.png',
@@ -13,6 +13,8 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // zapytania do serwera (Supabase) idą bez pamięci podręcznej
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   // najpierw sieć (świeża wersja), a bez zasięgu - zapisana kopia
   e.respondWith(
     fetch(e.request).then(res => {
