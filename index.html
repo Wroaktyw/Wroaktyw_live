@@ -281,22 +281,35 @@
     position:relative;
     overflow:hidden;
     background:var(--surface);
+    background-image:linear-gradient(180deg, color-mix(in srgb, var(--kit, #999) 8%, #fff) 0%, #fff 44%);
     border:1px solid var(--line);
     border-radius:20px;
-    padding:16px 12px 12px;
+    padding:22px 12px 12px;
     display:grid;
     gap:9px;
     align-content:start;
     box-shadow:var(--shadow-card);
   }
+  .col.h{
+    background-image:linear-gradient(180deg, color-mix(in srgb, var(--kit, var(--home)) 8%, #fff) 0%, #fff 44%);
+  }
+  .col.a{
+    background-image:linear-gradient(180deg, color-mix(in srgb, var(--kit, var(--away)) 8%, #fff) 0%, #fff 44%);
+  }
+  .col.light{
+    background-image:linear-gradient(180deg, rgba(199,196,218,.18) 0%, #fff 44%);
+  }
   .col::before{
     content:"";
     position:absolute;
-    top:0;
-    left:0;
-    right:0;
+    top:10px;
+    left:50%;
+    transform:translateX(-50%);
+    width:44px;
     height:4px;
+    border-radius:999px;
     background:var(--kit, #999);
+    opacity:.92;
   }
   .col.h::before{background:var(--kit, var(--home))}
   .col.a::before{background:var(--kit, var(--away))}
@@ -562,7 +575,7 @@
   </header>
   <div class="warnbar" id="envWarn" hidden></div>
   <main id="app"></main>
-  <p class="foot">WROAKTYW LIVE · wersja testowa · v16</p>
+  <p class="foot">WROAKTYW LIVE · wersja testowa · v17</p>
   <details class="diag"><summary>Szczegóły techniczne</summary><div id="diagBox"></div></details>
 </div>
 
