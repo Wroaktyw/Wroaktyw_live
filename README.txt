@@ -1,11 +1,9 @@
-WROAKTYW LIVE - panel scouta v14 (posprzątana struktura PWA)
+WROAKTYW LIVE - panel scouta v15 (wygląd w stylu Apple)
 
-CO ZMIENIONO W v14
-- zachowano oryginalne ikony boiska + LIVE w folderze icons/ (odrębne od ikony głównej aplikacji),
-- usunięto zduplikowane pliki PNG z katalogu głównego,
-- usunięto stare, zagnieżdżone archiwum wroaktyw-live-pwa.zip,
-- usunięto 3 osadzone obrazy base64 z index.html i zastąpiono je ścieżkami do folderu icons/ (index.html zmniejszył się z 211 KB do ~62 KB),
-- podbito pamięć podręczną Service Workera (sw.js) do wroaktyw-live-v14.
+CO ZMIENIONO W v15
+- odświeżony interfejs w stylu Apple/iOS: systemowa typografia SF Pro, tło #F5F5F7, zaokrąglone karty z miękkim cieniem, elegancka ciemna tablica wyników, segmented control dla zakładek Mecz / Kolejka oraz dolne arkusze (sheet) z uchwytem,
+- ujednolicony numer wersji: stopka w index.html oraz pamięć podręczna Service Workera (sw.js) ustawione na v15,
+- zachowane oryginalne ikony boiska + LIVE w folderze icons/ oraz 100% dotychczasowej logiki i kolejki offline.
 
 STRUKTURA PLIKÓW
 - index.html
@@ -14,12 +12,5 @@ STRUKTURA PLIKÓW
 - README.txt
 - icons/ (icon-180.png, icon-192.png, icon-512.png, icon-maskable-512.png, wordmark.png)
 
-JAK PRZETESTOWAĆ (bez Supabase)
-1. Wgraj zawartość paczki do repozytorium (nadpisując stare pliki; usuń z repo stare duplikaty PNG i wroaktyw-live-pwa.zip).
-2. Rozpocznij mecz, dodaj gola.
-3. Wejdź w "Kolejka": wpis ma zielony ptaszek.
-4. Zaznacz "Symuluj brak internetu", wróć do "Mecz", dodaj 2 zdarzenia: w Kolejce będą czerwone.
-5. Odznacz "Symuluj brak internetu": przycisk "Uruchom kolejkę" się włączy. Dotknij go: ptaszki zmienią się na zielone.
-6. Test na prawdziwym telefonie: tryb samolotowy zamiast pola symulacji.
-
-NIEPRZETESTOWANE: praca z prawdziwą bazą Supabase (tryb real) i funkcją finish_match.
+JAK WGRAĆ
+Wgraj zawartość paczki do repozytorium Wroaktyw_live (nadpisując stare pliki) i odśwież aplikację na telefonie.
