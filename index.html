@@ -596,7 +596,7 @@
   </header>
   <div class="warnbar" id="envWarn" hidden></div>
   <main id="app"></main>
-  <p class="foot">WROAKTYW LIVE · wersja v19</p>
+  <p class="foot">WROAKTYW LIVE · wersja v20</p>
   <details class="diag"><summary>Szczegóły techniczne</summary><div id="diagBox"></div></details>
 </div>
 
@@ -661,11 +661,23 @@ const SB = {
   anonKey: 'sb_publishable_A4eLywmG-7UNu9EUm9G5dg_UapDkyLp'
 };
 const sbOn = () => !!(SB.url && SB.anonKey);
-const SESS_KEY = 'wroaktyw-live-session', CLUBS_KEY = 'wroaktyw-live-clubs';
-let SESS = null, CLUBS = [], showLogin = false;
-try { SESS = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); } catch(e){}
+const SESS_KEY = 'wroaktyw-live-session', CLUBS_KEY = 'wroaktyw-live-clubs', MAIL_KEY = 'wroaktyw-live-last-email';
+let SESS = null, CLUBS = [], showLogin = false, rememberMe = true;
+try { SESS = JSON.parse(localStorage.getItem(SESS_KEY) || sessionStorage.getItem(SESS_KEY) || 'null'); } catch(e){}
 try { CLUBS = JSON.parse(localStorage.getItem(CLUBS_KEY) || '[]') || []; } catch(e){}
-const saveSess = v => { SESS = v; try { v ? localStorage.setItem(SESS_KEY, JSON.stringify(v)) : localStorage.removeItem(SESS_KEY); } catch(e){} };
+const getLastEmail = () => { try { return localStorage.getItem(MAIL_KEY) || ''; } catch(e){ return ''; } };
+const saveLastEmail = e => { try { e ? localStorage.setItem(MAIL_KEY, e) : localStorage.removeItem(MAIL_KEY); } catch(err){} };
+const saveSess = v => {
+  SESS = v;
+  try {
+    localStorage.removeItem(SESS_KEY);
+    sessionStorage.removeItem(SESS_KEY);
+    if(v){
+      const store = (v.remember !== false) ? localStorage : sessionStorage;
+      store.setItem(SESS_KEY, JSON.stringify(v));
+    }
+  } catch(e){}
+};
 const isScout = () => !!(SESS && (SESS.role === 'scout' || SESS.role === 'admin'));
 const canPublish = () => sbOn() && isScout();
 const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
@@ -680,9 +692,12 @@ async function sbAuth(path, body){
 const toSess = j => ({access:j.access_token, refresh:j.refresh_token,
   exp:(j.expires_at ? j.expires_at * 1000 : Date.now() + (j.expires_in || 3600) * 1000),
   uid:j.user && j.user.id, email:j.user && j.user.email});
-async function login(email, pass){
+async function login(email, pass, remember){
   const j = await sbAuth('token?grant_type=password', {email, password:pass});
-  saveSess(toSess(j));
+  const s = toSess(j);
+  s.remember = remember !== false;
+  saveSess(s);
+  saveLastEmail(s.remember ? email : '');
   await loadRole();
 }
 async function token(){
@@ -690,7 +705,7 @@ async function token(){
   if(Date.now() > SESS.exp - 60000){
     try {
       const j = await sbAuth('token?grant_type=refresh_token', {refresh_token:SESS.refresh});
-      const n = toSess(j); n.email = n.email || SESS.email; n.role = SESS.role; n.name = SESS.name; saveSess(n);
+      const n = toSess(j); n.email = n.email || SESS.email; n.role = SESS.role; n.name = SESS.name; n.remember = SESS.remember; saveSess(n);
     } catch(e){
       if(navigator.onLine === false || /Failed to fetch|NetworkError|Load failed/i.test(String(e && e.message))) throw e;
       saveSess(null); throw new Error('Sesja wygasła. Zaloguj się ponownie.');
@@ -873,15 +888,16 @@ function acctHtml(){
       <h2>Konto scouta</h2>
       <p class="hint" style="margin-top:0">Zalogowano: <b>${esc(SESS.email || '')}</b>${SESS.role ? ' · rola: ' + esc(SESS.role) : ''}</p>
       ${isScout() ? '<p class="hint">Zdarzenia wysyłają się do bazy Supabase. Gdy zniknie internet, czekają bezpiecznie w zakładce „Kolejka”.</p>' : '<p class="warn">To konto nie ma jeszcze roli scouta. Do czasu jej nadania panel działa w trybie testowym.</p>'}
-      <div class="ctrl"><button class="btn ghost" id="logout">Wyloguj i wróć do trybu testowego</button></div></section>`;
+      <div class="ctrl"><button class="btn ghost" id="logout">Wyloguj</button></div></section>`;
   }
   return `<section class="card" id="acct" style="margin-bottom:12px">
     <span class="mode-pill">TRYB TESTOWY (aktywny)</span>
     <h2>Tryb pracy panelu</h2>
     <p class="hint" style="margin-top:0">Mecz i kolejka są symulowane w tym telefonie, nic nie trafia na serwer. Po zakończeniu meczu podsumowanie zapiszesz do pliku TXT.</p>
     <div id="loginWrap" ${showLogin ? '' : 'hidden'}>
-      <label class="f" style="margin-bottom:6px">E-mail scouta<input type="email" id="lgMail" autocomplete="username" autocapitalize="off" autocorrect="off" placeholder="np. scout@wroaktyw.pl"></label>
+      <label class="f" style="margin-bottom:6px">E-mail scouta<input type="email" id="lgMail" autocomplete="username" autocapitalize="off" autocorrect="off" placeholder="np. scout@wroaktyw.pl" value="${esc(getLastEmail())}"></label>
       <label class="f" style="margin-bottom:6px">Hasło<input type="password" id="lgPass" autocomplete="current-password"></label>
+      <label class="opt" style="margin:6px 0 10px"><input type="checkbox" id="lgRem" ${rememberMe ? 'checked' : ''}> Pamiętaj mnie na tym telefonie</label>
       <p class="warn" id="lgMsg"></p>
       <div class="ctrl">
         <button class="btn ghost" type="button" id="cancelLogin">Zostań w trybie testowym</button>
@@ -902,12 +918,15 @@ function bindAcct(){
   if(ol) ol.onclick = () => { showLogin = true; render(); setTimeout(() => { if($('lgMail')) $('lgMail').focus(); }, 30); };
   const cl = $('cancelLogin');
   if(cl) cl.onclick = () => { showLogin = false; render(); };
+  const rm = $('lgRem');
+  if(rm) rm.onchange = () => { rememberMe = rm.checked; };
   const lo = $('login');
   if(lo) lo.onclick = async () => {
     const em = $('lgMail').value.trim(), pw = $('lgPass').value;
+    const rem = rm ? rm.checked : true;
     if(!em || !pw){ $('lgMsg').textContent = 'Wpisz e-mail i hasło.'; return; }
     lo.disabled = true; $('lgMsg').textContent = 'Logowanie…';
-    try { await login(em, pw); showLogin = false; await loadClubs(); render(); }
+    try { await login(em, pw, rem); showLogin = false; await loadClubs(); render(); }
     catch(e){ lo.disabled = false; $('lgMsg').textContent = 'Nie udało się zalogować: ' + (e.message || e); }
   };
   const lg = $('logout'); if(lg) lg.onclick = () => { saveSess(null); showLogin = false; render(); };
