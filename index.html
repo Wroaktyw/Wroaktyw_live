@@ -597,7 +597,7 @@
   </header>
   <div class="warnbar" id="envWarn" hidden></div>
   <main id="app"></main>
-  <p class="foot">WROAKTYW LIVE · wersja v21</p>
+  <p class="foot">WROAKTYW LIVE · wersja v21.1</p>
   <details class="diag"><summary>Szczegóły techniczne</summary><div id="diagBox"></div></details>
 </div>
 
@@ -1135,22 +1135,20 @@ function postBody(){
     lines.push(`${ICON[e.type]} ${minLabel(e.min, e.half)} ${evLabel(e)}${who} (${team})`);
   });
   if(!m.events.length) lines.push('Bez goli i kartek.');
-  return lines.join('
-');
+  return lines.join('\n');
 }
 function txtFile(){
   const m = S.match, sc = score(), d = new Date();
-  const slug = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L')
+  const slug = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L')
     .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const iso = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-  const text = ['WROAKTYW LIVE – podsumowanie meczu', 'Data: ' + d.toLocaleDateString('pl-PL'), '', postBody(), ''].join('
-');
+  const text = ['WROAKTYW LIVE – podsumowanie meczu', 'Data: ' + d.toLocaleDateString('pl-PL'), '', postBody(), ''].join('\n');
   return {name:`Wroaktyw_${slug(m.names[0])}_${sc[0]}-${sc[1]}_${slug(m.names[1])}_${iso}.txt`, text};
 }
 function downloadTxt(){
   try {
     const f = txtFile();
-    const blob = new Blob(['﻿' + f.text], {type:'text/plain;charset=utf-8'});
+    const blob = new Blob(['\ufeff' + f.text], {type:'text/plain;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
@@ -1209,7 +1207,7 @@ function renderPub(){
     const f = txtFile();
     if(dlUrl){ try { URL.revokeObjectURL(dlUrl); } catch(e){} dlUrl = null; }
     let href = '';
-    try { dlUrl = URL.createObjectURL(new Blob(['﻿' + f.text], {type:'text/plain;charset=utf-8'})); href = dlUrl; }
+    try { dlUrl = URL.createObjectURL(new Blob(['\ufeff' + f.text], {type:'text/plain;charset=utf-8'})); href = dlUrl; }
     catch(e){ href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(f.text); }
     html += `<div style="font-weight:400;font-size:15px;margin-top:4px">Plik TXT próbował pobrać się sam. Jeśli go nie widzisz, użyj przycisków poniżej albo skopiuj tekst z pola.</div>
       <textarea id="sumText" readonly rows="8" aria-label="Treść podsumowania">${esc(f.text)}</textarea>
@@ -1395,9 +1393,7 @@ function renderCtrl(){
     const sc = score(), miss = m.events.filter(e => !e.name).length;
     const online = canPublish();
     let txt = `Zakończyć mecz ${m.names[0]} ${sc[0]}:${sc[1]} ${m.names[1]} i ${online ? 'wysłać podsumowanie do Tablicy / Aktualności WROAKTYW' : 'zapisać podsumowanie do pliku TXT'}?`;
-    if(miss) txt += `
-
-Uwaga: ${miss} ${plZd(miss)} bez nazwiska. Możesz anulować i je jeszcze dopisać.`;
+    if(miss) txt += `\n\nUwaga: ${miss} ${plZd(miss)} bez nazwiska. Możesz anulować i je jeszcze dopisać.`;
     askConfirm(txt, online ? 'Zakończ i wyślij' : 'Zakończ i zapisz', () => { setStatus('finished'); publishSummary(); });
   });
   on('c-undoend', () => { m.queue = (m.queue || []).filter(q => !(q.k === 'fin' && q.st !== 'sent')); if(m.pub && m.pub.state !== 'sent') m.pub = null; setStatus('paused'); });
@@ -1452,7 +1448,9 @@ function renderEnv(){
 }
 function render(){ if(S.match) matchView(); else setupView(); }
 (function(){ try { const m = S && S.match; if(m && m.queue) m.queue.forEach(q => { if(q.st === 'sending' || q.st === 'queued'){ q.st = 'failed'; q.msg = q.msg || 'przerwano'; } }); } catch(e){} })();
-render(); renderEnv();
+try { render(); renderEnv(); } catch(e){
+  if($('app')) $('app').innerHTML = '<section class="card"><h2>Błąd uruchamiania</h2><p class="warn">' + esc(e && e.message || e) + '</p></section>';
+}
 setInterval(() => { if(S.match && S.match.status==='running' && $('clock')) $('clock').textContent = fmt(clockSec()); }, 500);
 wakeLock();
 if(sbOn()){
