@@ -1235,12 +1235,31 @@ function renderPub(){
   } else if(retry || copy){
     html += `<div class="ctrl">${retry ? `<button class="btn" id="pubRetry">${retry}</button>` : ''}${copy ? `<button class="btn ghost" id="copy">Kopiuj tekst</button>` : ''}</div>`;
   }
+  if(p.state === 'sent' || p.state === 'file'){
+    html += `<div class="ctrl" style="margin-top:12px"><button class="btn big" id="pubExit" style="background:#5A09BD;color:#fff;min-height:58px">Zakończ relację i wyjdź</button></div>`;
+  }
   html += `<div class="pubmsg" id="pubMsg" role="status"></div></div>`;
   box.innerHTML = html;
   if($('pubRetry')) $('pubRetry').onclick = (p.state === 'offline' || p.state === 'error') ? qStart : publishSummary;
   if($('pubShare')) $('pubShare').onclick = shareTxt;
   if($('copy')) $('copy').onclick = copyReport;
   if($('dl')) $('dl').onclick = () => msg('Pobieranie uruchomione. Szukaj pliku w folderze Pobrane. Jeśli go nie ma, przeglądarka blokuje pobieranie: użyj „Kopiuj tekst” lub WhatsApp.');
+  if($('pubExit')) $('pubExit').onclick = () => {
+    const qLen = qUnsent();
+    const doExit = () => {
+      if(dlUrl){ try { URL.revokeObjectURL(dlUrl); } catch(e){} dlUrl = null; }
+      tab = 'm';
+      S.match = null;
+      save();
+      render();
+      try { wl && wl.release(); } catch(e){}
+    };
+    if(qLen > 0){
+      askConfirm(`W kolejce offline wciąż czeka ${qLen} ${plZd(qLen)}. Jeśli wyjdziesz teraz, możesz utracić niewysłane wpisy. Na pewno zakończyć relację i wyjść?`, 'Zakończ mimo to', doExit);
+    } else {
+      doExit();
+    }
+  };
 }
 const plZd = n => n===1 ? 'zdarzenie' : ((n%10>=2 && n%10<=4 && !(n%100>=12 && n%100<=14)) ? 'zdarzenia' : 'zdarzeń');
 if(typeof window !== 'undefined' && window.addEventListener){
