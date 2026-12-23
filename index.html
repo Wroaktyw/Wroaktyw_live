@@ -56,8 +56,11 @@
     -webkit-font-smoothing:antialiased;
     text-rendering:optimizeLegibility;
   }
-  body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-  .wrap{max-width:540px;margin:0 auto;padding:12px 16px 52px}
+  body{
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:540px;margin:0 auto;padding:16px 16px 52px}
 
   /* Header */
   header{
@@ -65,7 +68,7 @@
     align-items:center;
     justify-content:space-between;
     gap:12px;
-    padding:6px 2px 16px;
+    padding:8px 2px 16px;
   }
   .logo{height:25px;width:auto;display:block;opacity:.92}
   .tag{
@@ -593,7 +596,7 @@
   </header>
   <div class="warnbar" id="envWarn" hidden></div>
   <main id="app"></main>
-  <p class="foot">WROAKTYW LIVE · wersja v18</p>
+  <p class="foot">WROAKTYW LIVE · wersja v19</p>
   <details class="diag"><summary>Szczegóły techniczne</summary><div id="diagBox"></div></details>
 </div>
 
@@ -1000,7 +1003,7 @@ function startMatch(){
   S.kits = S.kits || {}; S.kits[pkey(h)] = hc; S.kits[pkey(a)] = ac;
   S.match = {
     id:newId(), uuid:uuid(), clubId:(S.draft.clubId || autoClub(h, a) || ''), startedAt:null,
-    names:[h, a], colors:[hc, ac], sides:side,
+    names:[h, a], colors:[hc, ac], sides:side, swappedInBreak:false,
     status:'before', half:1, base:0, since:null, events:[], nextId:1
   };
   S.draft = {h:'', a:'', hc:DEF_KITS[0], ac:DEF_KITS[1], side:side, clubId:S.draft.clubId || ''};
@@ -1024,12 +1027,14 @@ function backToSetup(){
 function setStatus(st){
   const m = S.match;
   if(st==='paused' || st==='halftime' || st==='finished'){ m.base = clockSec(); m.since = null; }
+  if(st==='halftime'){ m.swappedInBreak = false; }
   if(st==='running'){ m.since = Date.now(); }
   m.status = st; save(); render(); wakeLock();
 }
 function secondHalf(){
   const m = S.match; m.half = 2; m.base = 45*60; m.since = Date.now(); m.status = 'running';
-  m.sides = m.sides === 1 ? 0 : 1;
+  if(!m.swappedInBreak) m.sides = m.sides === 1 ? 0 : 1;
+  m.swappedInBreak = false;
   save(); render(); wakeLock();
 }
 function addEvent(type, team){
@@ -1262,7 +1267,7 @@ function setupView(){
         <button type="button" class="kind" data-s="0" aria-pressed="${d.side !== 1}">Gospodarze po lewej</button>
         <button type="button" class="kind" data-s="1" aria-pressed="${d.side === 1}">Gospodarze po prawej</button>
       </div>
-      <p class="hint">W 2. połowie strony zamienią się same. Zawsze możesz je zamienić przyciskiem w panelu meczu.</p>
+      <p class="hint">W 2. połowie strony zamienią się same (chyba że w przerwie zmienisz je ręcznie). Zawsze możesz je zamienić przyciskiem w panelu meczu.</p>
       ${clubSelectHtml()}
       <p class="warn" id="warn"></p>
       <button class="btn big" id="start">Przejdź do panelu meczu</button>
@@ -1331,7 +1336,11 @@ function matchView(){
   $('duo').querySelectorAll('.ev').forEach(b => b.onclick = () => addEvent(b.dataset.k, +b.dataset.t));
   $('clock').onclick = openTime;
   $('tabM').onclick = () => setTab('m'); $('tabQ').onclick = () => setTab('q');
-  $('swap').onclick = () => { m.sides = m.sides === 1 ? 0 : 1; save(); render(); };
+  $('swap').onclick = () => {
+    m.sides = m.sides === 1 ? 0 : 1;
+    if(m.status === 'halftime') m.swappedInBreak = !m.swappedInBreak;
+    save(); render();
+  };
   $('newm').onclick = () => askConfirm(
     (m.status === 'finished' && (!m.pub || (m.pub.state !== 'sent' && m.pub.state !== 'file')))
       ? 'Podsumowanie tego meczu NIE zostało wysłane ani zapisane. Na pewno usunąć mecz z panelu?'
@@ -1362,7 +1371,7 @@ function renderCtrl(){
   if(m.status==='before') h = b('c-kick','Rozpocznij mecz','big') + b('c-back','Zmień drużyny','ghost');
   else if(m.status==='running') h = b('c-pause','Pauza','ghost') + (m.half===1 ? b('c-half','Koniec 1. połowy') : b('c-end','Koniec meczu'));
   else if(m.status==='paused') h = b('c-resume','Wznów') + (m.half===1 ? b('c-half','Koniec 1. połowy','ghost') : b('c-end','Koniec meczu','ghost')) + b('c-time','Edytuj czas','ghost');
-  else if(m.status==='halftime') h = b('c-second','Rozpocznij 2. połowę') + '<p class="hintline">Po rozpoczęciu 2. połowy strony zamienią się automatycznie. Możesz to poprawić przyciskiem „Zamień strony”.</p>';
+  else if(m.status==='halftime') h = b('c-second','Rozpocznij 2. połowę') + `<p class="hintline">${m.swappedInBreak ? 'Strony już zmienione — po rozpoczęciu 2. połowy zostaną tak, jak teraz.' : 'Po rozpoczęciu 2. połowy strony zamienią się automatycznie. Możesz też zmienić je wcześniej przyciskiem „Zamień strony”.'}</p>`;
   else h = b('c-undoend','Cofnij koniec meczu','ghost');
   c.innerHTML = h;
   const on = (id, fn) => { const x = $(id); if(x) x.onclick = fn; };
